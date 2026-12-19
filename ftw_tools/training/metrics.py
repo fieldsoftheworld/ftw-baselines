@@ -15,8 +15,9 @@ from reference to prediction and prediction to reference, respectively. Rand
 split and merge divide summed squared intersections by summed squared reference
 areas and squared prediction areas on reference foreground, respectively.
 
-Undefined ratios are NaN; PQ is zero for nonempty inputs without matches and NaN
-when both sides are empty. Callers with presence-only labels should use
+Undefined ratios are NaN, including Rand merge without reference overlap. PQ is
+zero for nonempty inputs without matches and NaN when both sides are empty.
+Callers with presence-only labels should use
 instance_scores_for_reporting(background_known=False) to suppress ratios that
 require false-positive counts. Boundary distances require explicit metre spacing
 and are not automatically calculated by training.
@@ -109,9 +110,7 @@ class InstanceStatistics:
             if self.tp
             else (0.0 if self.tp + self.fp + self.fn else float("nan")),
             "rand_split_score": split,
-            "rand_merge_score": merge
-            if self.prediction_on_truth_sq
-            else (0.0 if self.truth_area_sq else float("nan")),
+            "rand_merge_score": merge,
             "recovery": recovery,
             "support": support,
         }

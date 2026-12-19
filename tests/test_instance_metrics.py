@@ -148,8 +148,11 @@ def test_empty_missed_and_pooled_statistics():
     missed = instance_statistics(np.array([[1]]), np.array([[0]]))
     assert math.isnan(missed.scores()["object_precision"])
     assert math.isnan(missed.scores()["sq"])
-    for name in ("object_recall", "object_f1", "pq", "recovery", "rand_merge_score"):
+    assert math.isnan(missed.scores()["rand_merge_score"])
+    for name in ("object_recall", "object_f1", "pq", "recovery", "rand_split_score"):
         assert missed.scores()[name] == 0
+    disjoint = instance_statistics(np.array([[1, 0]]), np.array([[0, 1]]))
+    assert math.isnan(disjoint.scores()["rand_merge_score"])
     false_positive = instance_statistics(np.array([[0]]), np.array([[1]]))
     assert false_positive.scores()["object_precision"] == 0
     assert false_positive.scores()["support"] == 0
@@ -159,6 +162,7 @@ def test_empty_missed_and_pooled_statistics():
     pooled += instance_statistics(np.ones((2, 2)), np.ones((2, 2)))
     assert pooled.scores()["object_recall"] == 0.5
     assert pooled.scores()["recovery"] == pytest.approx(4 / 5)
+    assert pooled.scores()["rand_merge_score"] == 1
 
 
 def test_presence_only_reporting_does_not_change_statistics():

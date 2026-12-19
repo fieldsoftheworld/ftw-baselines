@@ -260,6 +260,8 @@ def bootstrap_confidence_intervals(
     """
     Compute bootstrap confidence intervals for metrics using global aggregation.
 
+    Report how many draws per metric are omitted because the score is NaN.
+
     Returns:
         metrics: Point estimates of metrics
         confidence_intervals: Dict mapping metric names to (lower, upper) bounds
@@ -347,14 +349,17 @@ def bootstrap_confidence_intervals(
     upper_percentile = 100 * (1 - alpha / 2)
 
     confidence_intervals = {}
-    for metric_name in metrics.keys():
+    for metric_name in metrics:
         if metric_name in bootstrap_metrics[0]:
             values = [boot_metrics[metric_name] for boot_metrics in bootstrap_metrics]
-            # Filter out NaN values for percentile computation
-            values = [v for v in values if not np.isnan(v)]
-            if values:
-                lower = np.percentile(values, lower_percentile)
-                upper = np.percentile(values, upper_percentile)
+            defined = [value for value in values if not np.isnan(value)]
+            dropped = len(values) - len(defined)
+            print(
+                f"Bootstrap {metric_name}: dropped {dropped}/{len(values)} draws (NaN)"
+            )
+            if defined:
+                lower = np.percentile(defined, lower_percentile)
+                upper = np.percentile(defined, upper_percentile)
                 confidence_intervals[metric_name] = (lower, upper)
             else:
                 confidence_intervals[metric_name] = (float("nan"), float("nan"))

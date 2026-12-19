@@ -352,7 +352,9 @@ def test_extended_scores_pool_sums_not_chip_means():
 
 
 @pytest.mark.parametrize("background_known", [False, True])
-def test_extended_bootstrap_resamples_chip_statistics(monkeypatch, background_known):
+def test_extended_bootstrap_resamples_chip_statistics(
+    monkeypatch, capsys, background_known
+):
     masks = [np.ones((2, 2), dtype=np.uint8), np.zeros((2, 2), dtype=np.uint8)]
     predictions = [masks[0].copy(), np.ones((2, 2), dtype=np.uint8)]
     stats = [instance_statistics(mask, pred) for mask, pred in zip(masks, predictions)]
@@ -375,15 +377,20 @@ def test_extended_bootstrap_resamples_chip_statistics(monkeypatch, background_kn
         boundary_stats=distances,
         background_known=background_known,
     )
+    output = capsys.readouterr().out
     if background_known:
         assert point["extended_object_precision"] == 0.5
         assert intervals["extended_object_precision"] == pytest.approx((0.025, 0.975))
+        assert "Bootstrap extended_object_precision: dropped 0/2 draws (NaN)" in output
     else:
         assert math.isnan(point["extended_object_precision"])
         assert all(
             math.isnan(value) for value in intervals["extended_object_precision"]
         )
+        assert "Bootstrap extended_object_precision: dropped 2/2 draws (NaN)" in output
     assert intervals["extended_threshold_chamfer_m"] == (0, 0)
+    assert "Bootstrap extended_threshold_chamfer_m: dropped 1/2 draws (NaN)" in output
+    assert "Bootstrap extended_rand_merge_score: dropped 1/2 draws (NaN)" in output
     assert point["extended_reference_count"] == 1
 
 
